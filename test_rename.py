@@ -19,6 +19,7 @@ import studon_kit as s  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "studon_kit.py"
+FORMER_SCRIPT = HERE / "studon_client.py"
 
 
 def test_the_record_carries_the_new_names_and_the_former_ones():
@@ -43,6 +44,15 @@ def test_the_repo_is_named_after_the_tool():
     if not hasattr(testing, "assert_repo_named_after_tool"):
         pytest.skip("needs cli-tools-kit 1.10")
     testing.assert_repo_named_after_tool(str(SCRIPT))
+
+
+def test_the_former_script_forwards_to_this_one():
+    import studon_client
+    assert studon_client is s
+    out = [subprocess.run([sys.executable, str(script), "--advertise"], capture_output=True,
+                          text=True, timeout=10, check=True).stdout
+           for script in (SCRIPT, FORMER_SCRIPT)]
+    assert out[0] == out[1] and json.loads(out[0])[0]["alias"] == "studon-kit"
 
 
 @pytest.fixture
@@ -74,7 +84,7 @@ def _state(home):
 
 
 def test_install_retires_the_former_alias_and_menu_entry(home):
-    _install_former(SCRIPT)
+    _install_former(FORMER_SCRIPT)
     s._install_alias()
     assert s._retire_former_names() == ["menu entry studon_client.desktop", "alias studon-client"]
     assert _state(home) == (["studon-kit.desktop"], ["alias studon-kit"])
@@ -82,7 +92,7 @@ def test_install_retires_the_former_alias_and_menu_entry(home):
 
 
 def test_an_alias_without_its_menu_entry_goes_too(home):
-    _install_former(SCRIPT, tags=["CLI"])
+    _install_former(FORMER_SCRIPT, tags=["CLI"])
     s._install_alias()
     assert s._retire_former_names() == ["alias studon-client"]
     assert _state(home) == (["studon-kit.desktop"], ["alias studon-kit"])
@@ -97,3 +107,14 @@ def test_former_names_of_another_checkout_stay(home, tmp_path):
     assert s._retire_former_names() == []
     desktops, aliases = _state(home)
     assert "studon_client.desktop" in desktops and "alias studon-client" in aliases
+
+
+def test_names_written_through_the_old_folder_name_go_too(home, tmp_path):
+    # After `mv studon-client studon-kit && ln -s studon-kit studon-client`
+    # the old alias starts this checkout through the link.
+    link = tmp_path / "studon-client"
+    link.symlink_to(HERE, target_is_directory=True)
+    _install_former(link / "studon_client.py")
+    s._install_alias()
+    assert s._retire_former_names() == ["menu entry studon_client.desktop", "alias studon-client"]
+    assert _state(home) == (["studon-kit.desktop"], ["alias studon-kit"])
