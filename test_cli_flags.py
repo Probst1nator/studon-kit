@@ -18,10 +18,21 @@ def _run(flag, home):
 
 
 def test_install_and_uninstall_skill_beat_gui(tmp_path):
-    skill = tmp_path / ".claude" / "skills" / "studon-client" / "SKILL.md"
+    skill = tmp_path / ".claude" / "skills" / "studon-kit" / "SKILL.md"
     r = _run("--install-skill", tmp_path)
     assert r.returncode == 0, r.stderr
     assert skill.is_file()
     r = _run("--uninstall-skill", tmp_path)
     assert r.returncode == 0, r.stderr
     assert not skill.exists()
+
+
+def test_install_skill_prunes_the_skill_under_the_former_name(tmp_path):
+    old = tmp_path / ".claude" / "skills" / "studon-client" / "SKILL.md"
+    old.parent.mkdir(parents=True)
+    old.write_text("---\nname: studon-client\n---\n", encoding="utf-8")
+    r = _run("--install-skill", tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert not old.parent.exists()
+    new = tmp_path / ".claude" / "skills" / "studon-kit" / "SKILL.md"
+    assert new.read_text(encoding="utf-8").startswith("---\nname: studon-kit\n")

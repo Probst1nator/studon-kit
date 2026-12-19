@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MCP server (stdio) for the studon-client daemon.
+"""MCP server (stdio) for the studon-kit daemon.
 
 A thin client: it never scrapes StudOn itself. `sync_course` queues a job on the
 host's daemon (`studon_client.py --lecture-sync`) over its Unix socket, and
@@ -35,7 +35,7 @@ from mcp.types import ToolAnnotations  # noqa: E402
 NAME = "studon"
 
 INSTRUCTIONS = """\
-Course files from FAU StudOn, synced by the studon-client daemon on this host.
+Course files from FAU StudOn, synced by the studon-kit daemon on this host.
 status shows each tracked course with its last sync, the next lecture fire, who holds
 the sync lock, and whether the daemon is up. sync_course asks the daemon to fetch one
 course now and returns the new files. recent_updates lists files downloaded lately.

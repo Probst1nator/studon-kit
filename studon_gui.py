@@ -1,4 +1,4 @@
-"""Tkinter course dashboard for studon-client.
+"""Tkinter course dashboard for studon-kit.
 
 Opened by `studon_client.py --gui`, by a bare invocation in a graphical session,
 by the tray's "Fenster oeffnen" item and by the KDE launcher that `--install`

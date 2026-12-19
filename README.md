@@ -1,4 +1,10 @@
-# studon-client
+# studon-kit
+
+[![cli-tools-kit compatible](https://raw.githubusercontent.com/Probst1nator/cli-tools-kit/main/assets/badge.svg)](https://github.com/Probst1nator/cli-tools-kit)
+
+Installs with [cli-tools-kit](https://github.com/Probst1nator/cli-tools-kit):
+`python3 studon_client.py --install` adds the `studon-kit` command, the cron jobs and
+the menu entry, and any installer built on the kit lists it.
 
 Client for FAU's StudOn LMS and campo, using your Firefox cookies (both need a login).
 StudOn: crawls course pages and downloads/organises all subscribed course materials.
@@ -61,13 +67,19 @@ python3 studon_client.py --install
 
 `--install` registers one `@reboot` cron entry for the sync daemon
 (`--lecture-sync`, which also runs the once-per-day sync) plus the weekly `--campo-bescheinigungen` job, adds a
-`studon-client` shell alias (clipboard quick-fetch, via cli-tools-kit) and a
+`studon-kit` shell alias (clipboard quick-fetch, via cli-tools-kit) and a
 "StudOn Client" entry in the application menu that opens the dashboard window,
 optionally persists a download path, and runs the
 interactive `--map-lectures` wizard so every campo timetable entry is paired
 with a tracked course (or explicitly marked "no StudOn course") before the
 lecture-sync daemon starts. Re-run any time you move the directory or
 register a new course.
+
+Until 2026-12 the alias, the Claude Code skill and the menu entry were called
+`studon-client` (`studon_client.desktop`). `--install` removes those when they
+start this checkout, and so does an installer on cli-tools-kit 1.10 or later. The
+state folder `~/.local/state/studon-client`, the keyring entry and the cron lines
+keep their names, so nothing has to be set up again.
 
 Optional — set up the FAUmail feedback auto-downloader (see [Feedback files](#feedback-files)):
 
@@ -182,7 +194,7 @@ python studon_client.py --update-all
 # Preview new files without downloading
 python studon_client.py <URL> --dry-run
 
-# Clipboard quick-fetch (also available as the 'studon-client' shell function)
+# Clipboard quick-fetch (also available as the 'studon-kit' shell alias)
 python studon_client.py --clip
 
 # Export campo timetable to timetable.md
@@ -436,7 +448,7 @@ If `--install` doesn't fit your platform:
 ```bash
 crontab -e
 # Add:
-@reboot cd /path/to/studon-client && /usr/bin/python3 studon_client.py --lecture-sync >> studon_sync.log 2>&1
+@reboot cd /path/to/studon-kit && /usr/bin/python3 studon_client.py --lecture-sync >> studon_sync.log 2>&1
 ```
 
 Or as a systemd user service — create `~/.config/systemd/user/studon-sync.service`:
@@ -448,10 +460,10 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/path/to/studon-client
-ExecStart=/usr/bin/python3 /path/to/studon-client/studon_client.py --lecture-sync
-StandardOutput=append:/path/to/studon-client/studon_sync.log
-StandardError=append:/path/to/studon-client/studon_sync.log
+WorkingDirectory=/path/to/studon-kit
+ExecStart=/usr/bin/python3 /path/to/studon-kit/studon_client.py --lecture-sync
+StandardOutput=append:/path/to/studon-kit/studon_sync.log
+StandardError=append:/path/to/studon-kit/studon_sync.log
 
 [Install]
 WantedBy=default.target
@@ -494,4 +506,4 @@ pkill -f "studon_client.py --lecture-sync"  # stop
 ```
 
 **Feature requests or unresolvable problems**
-Open an issue on the [GitHub repository](https://github.com/AutomatedAlchemy/studon-client/issues).
+Open an issue on the [GitHub repository](https://github.com/Probst1nator/studon-kit/issues).

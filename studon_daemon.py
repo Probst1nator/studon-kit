@@ -1,4 +1,4 @@
-"""Control channel of the studon-client daemon.
+"""Control channel of the studon-kit daemon.
 
 One long-running process per host owns all StudOn syncing (`studon_client.py
 --lecture-sync`). Everything else asks it over a Unix socket: the command line,

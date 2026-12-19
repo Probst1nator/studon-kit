@@ -19,26 +19,31 @@ def _advertise_entry() -> dict:
         _dl = "studon_downloads"
     record = {
         "name": "StudOn Client",
-        "desktop_file": "studon_client.desktop",
+        "desktop_file": "studon-kit.desktop",
         # Bundled StudOn logo (assets/studon-client.png); absolute so the
         # .desktop Icon= key resolves without installing a theme icon.
         "icon": os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "assets", "studon-client.png"),
         "desc": "FAU StudOn / campo scraper — course downloads, timetable, Notenübersicht-PDFs",
-        # The Icon tag makes --install write studon_client.desktop, which opens
+        # The Icon tag makes --install write studon-kit.desktop, which opens
         # the dashboard window (studon_gui.py) through `args`.
         "terminal": False,
         "args": ["--gui"],
         "tags": ["CLI", "GUI", "Icon"],
-        "alias": "studon-client",
+        "alias": "studon-kit",
         # alias_args auto-injects --clip when the shell alias is invoked
-        # (so `studon-client URL` → `python studon_client.py --clip URL`,
+        # (so `studon-kit URL` → `python studon_client.py --clip URL`,
         # the preview+confirm quick-fetch flow) instead of `args`, so the
         # alias never opens the window.
         "alias_args": ["--clip"],
         # Skill support: --install-skill / --uninstall-skill write
-        # ~/.claude/skills/studon-client/SKILL.md from inline SKILL_MD_CONTENT.
-        "skill_name": "studon-client",
+        # ~/.claude/skills/studon-kit/SKILL.md from inline SKILL_MD_CONTENT.
+        "skill_name": "studon-kit",
+        # The alias and skill (studon-client) and the menu entry (studon_client)
+        # before the -kit rename of 2026-12: an installer on cli-tools-kit 1.10
+        # retires them when it installs this record (PROTOCOL.md § Renaming a
+        # tool). --install and --remove retire them too, see _retire_former_names.
+        "replaces": ["studon-client", "studon_client"],
         # Digest connection: advertise WHERE course PDFs land, but NO digest_run —
         # this client keeps its own download folder fresh via its @reboot
         # --lecture-sync daemon, so the digest must only OBSERVE the
@@ -84,6 +89,7 @@ import email.utils
 import tempfile
 import shutil
 import stat as stat_mod
+import shlex
 import ssl
 import subprocess
 import atexit
@@ -3953,7 +3959,7 @@ _tray_proc: Optional[subprocess.Popen] = None
 _appindicator_ok: Optional[bool] = None
 
 _STUDON_TRAY_PY = r'''#!/usr/bin/python3
-"""Standalone AppIndicator system-tray for studon-client (generated file).
+"""Standalone AppIndicator system-tray for studon-kit (generated file).
 
 Runs under the SYSTEM python3, NOT the Py3EnvShare venv: it needs gi/AppIndicator
 (a system dist-package the venv hides) and imports ONLY gi + stdlib so it never
@@ -5410,7 +5416,7 @@ def run_daemon(tray_wait_seconds: int = 120, check_interval_seconds: int = 300) 
     instance = studon_daemon.acquire_instance_lock()
     if instance is None:
         logger.info("Daemon: another one is already running on this host; exiting.")
-        print("studon-client daemon is already running on this host.")
+        print("studon-kit daemon is already running on this host.")
         return
     use_tray = os.environ.get("STUDON_DAEMON_NO_TRAY") != "1"
     scheduled = os.environ.get("STUDON_DAEMON_NO_SCHEDULE") != "1"
@@ -5437,7 +5443,7 @@ def run_daemon(tray_wait_seconds: int = 120, check_interval_seconds: int = 300) 
         server = studon_daemon.ControlServer(studon_daemon.socket_path(), core.handle)
     except OSError as e:
         logger.error(f"Daemon: cannot open the control socket: {e}")
-        print(f"studon-client daemon: cannot open the control socket: {e}")
+        print(f"studon-kit daemon: cannot open the control socket: {e}")
         return
     server.start()
     core.queue.start()
@@ -5941,6 +5947,8 @@ def show_startup_overview(download_folder: str) -> None:
 # into ~/.bashrc. Both --install and --remove strip those legacy entries, so a
 # host converges on the kit-managed ones without duplicates.
 
+# The marker keeps its studon-client name: install() replaces only lines that
+# carry it, so a new marker would leave the old @reboot daemon line running.
 _CRON = CronInstaller("studon-client") if CronInstaller else None
 
 # Flags of the cron lines --install writes.
@@ -6033,13 +6041,57 @@ def _remove_legacy_bashrc_function() -> bool:
     return True
 
 
-def _alias_installer():
-    """ToolInstaller for the `studon-client` alias, built from the advertise record."""
+def _alias_installer(**over):
+    """ToolInstaller for the `studon-kit` alias, built from the advertise record.
+
+    *over* replaces fields of the record (the former names, for the retire step)."""
     import dataclasses
     known = {f.name for f in dataclasses.fields(ToolMetadata)}
-    entry = {k: v for k, v in _advertise_entry().items() if k in known}
+    entry = {k: v for k, v in {**_advertise_entry(), **over}.items() if k in known}
     return ToolInstaller(script_path=os.path.abspath(__file__),
                          metadata=ToolMetadata(**entry))
+
+
+# The alias and the menu entry the tool had as studon-client (until 2026-12).
+_FORMER_ALIAS = "studon-client"
+_FORMER_DESKTOP = "studon_client.desktop"
+
+
+def _runs_this_script(command: str) -> bool:
+    """Whether an alias command or a desktop Exec line starts this file."""
+    script = os.path.abspath(__file__)
+    return script in command or shlex.quote(script) in command
+
+
+def _retire_former_names() -> List[str]:
+    """Remove the `studon-client` alias and `studon_client.desktop`, when they
+    start this file. Returns what went, one item each.
+
+    An installer on cli-tools-kit 1.10 does the same from `replaces`; this
+    covers a host that runs --install or --remove itself. Anything under those
+    names that starts another script is left alone."""
+    if not _HAS_INSTALLER or os.name != "posix":
+        return []
+    inst = _alias_installer()
+    gone: List[str] = []
+    desktop = os.path.join(inst.apps_dir, _FORMER_DESKTOP)
+    try:
+        with open(desktop, encoding="utf-8") as fh:
+            ours_desktop = any(l.startswith("Exec=") and _runs_this_script(l[5:]) for l in fh)
+    except (OSError, UnicodeDecodeError):
+        ours_desktop = False
+    aliases = inst._load_aliases() if os.path.exists(inst._get_aliases_file()) else {}
+    ours_alias = _runs_this_script(aliases.get(_FORMER_ALIAS) or "")
+    if ours_desktop:
+        # The shortcut, and the alias with it when that is ours too.
+        _alias_installer(desktop_file=_FORMER_DESKTOP,
+                         alias=_FORMER_ALIAS if ours_alias else None).remove()
+        gone.append(f"menu entry {_FORMER_DESKTOP}")
+    elif ours_alias:
+        _alias_installer(alias=_FORMER_ALIAS, tags=["CLI"]).remove()
+    if ours_alias:
+        gone.append(f"alias {_FORMER_ALIAS}")
+    return gone
 
 
 def _install_alias() -> None:
@@ -6093,27 +6145,30 @@ def _run_uninstall() -> None:
         print("  Removed the old studon-client() function from ~/.bashrc.")
     if _HAS_INSTALLER:
         _alias_installer().remove()
+        for gone in _retire_former_names():
+            print(f"  Removed the former {gone}.")
     else:
         print("  cli-tools-kit not importable — alias left in place.")
 
 
 # --- Claude Code skill registration ---------------------------------------
-# Single source of truth for ~/.claude/skills/studon-client/SKILL.md. Update
+# Single source of truth for ~/.claude/skills/studon-kit/SKILL.md. Update
 # this when CLI flags change so `python3 studon_client.py --install-skill` re-
 # registers a fresh manifest. Kept inline so the script stays self-contained.
-# Renamed twice: `studon` → `search-studon`, then `search-studon` →
-# `studon-client`, so that repo name, bash alias and skill name are one.
-SKILL_DIR  = Path.home() / '.claude' / 'skills' / 'studon-client'
+# Renamed three times: `studon` → `search-studon` → `studon-client`, then
+# `studon-kit` (2026-12, every kit tool ends in -kit), so that repo name, bash
+# alias and skill name are one.
+SKILL_DIR  = Path.home() / '.claude' / 'skills' / 'studon-kit'
 SKILL_FILE = SKILL_DIR / 'SKILL.md'
-# Both earlier names left a skill dir behind; prune them on (un)install so other
+# The earlier names left a skill dir behind; prune them on (un)install so other
 # fleet hosts converge when they next run --install / --install-skill.
-LEGACY_SKILL_DIRS = ('studon', 'search-studon')
+LEGACY_SKILL_DIRS = ('studon', 'search-studon', 'studon-client')
 SKILL_MD_CONTENT = '''---
-name: studon-client
+name: studon-kit
 description: Drive the StudOn / campo client at __SCRIPT_DIR__/ (both sides need a Firefox login). Use when the user asks to download FAU StudOn course material, register a new course, refresh tracked courses, inspect the campo timetable, search campo's course catalogue for any course in any semester (title, type, lecturer, unitId, optional ECTS; `--campo-search`), list or compare the modules of degree programmes per PO version (`--modulhandbuch`, public, no login), dump prüfungs-Anmeldefristen, export the studyPlanner Modulplan (status/ECTS/Versuch per module), list current Belegungen (angemeldete Prüfungen + Veranstaltungen mit Termin/Raum/Prüfer), reconcile Modulplan ↔ Belegungen for an honest ECTS-Bilanz, or bulk-download campo Notenübersicht / Bescheinigungen PDFs (Notenübersicht, BAföG §48, ord. Studium, angemeldete Prüfungen). Triggers: "studon course holen", "alle kurse aktualisieren", "campo timetable export", "bescheinigung ziehen", "notenübersicht pdf", "studienfortschritt", "modulplan", "wieviele ects hab ich", "belegungen", "wo bin ich angemeldet", "klausurtermin", "reconcile", "ects bilanz", "stimmt meine ects", "studon scrape", "FAU course download". NOT for the QuizHub daily-quiz (that's the `quizhub-client` cron).
 ---
 
-# studon-client
+# studon-kit
 
 Wrapper for the StudOn / Campo scraper at
 `__SCRIPT_DIR__/studon_client.py`.
@@ -6190,7 +6245,7 @@ downloaded)". The console says how many there are, and `--dry-run` lists them.
 
 ## How to invoke
 
-Bash tool alias `studon-client` is installed but **not callable from
+Bash tool alias `studon-kit` is installed but **not callable from
 Claude's non-interactive Bash** (alias expansion is disabled). Use the direct
 script path. The python is the one the daemon runs under. It has the packages
 from `requirements.txt`, and the daemon writes its path to
@@ -6329,12 +6384,11 @@ def _is_skill_installed() -> bool:
 
 
 def _prune_legacy_skill_dirs() -> None:
-    """Remove the skill dirs left by the two earlier skill names.
+    """Remove the skill dirs left by the earlier skill names.
 
-    `studon` became `search-studon`, then
-    `search-studon` became `studon-client` so repo, bash alias and skill share one
-    name. Only a dir that holds our SKILL.md is touched; anything else with the
-    same name is left alone.
+    `studon` became `search-studon`, then `studon-client`, then `studon-kit`, so
+    repo, bash alias and skill share one name. Only a dir that holds a SKILL.md is
+    touched; anything else with the same name is left alone.
     """
     for legacy in LEGACY_SKILL_DIRS:
         legacy_dir = Path.home() / '.claude' / 'skills' / legacy
@@ -6350,7 +6404,7 @@ def _prune_legacy_skill_dirs() -> None:
 
 
 def _run_install_skill() -> None:
-    """Write (or refresh) ~/.claude/skills/studon-client/SKILL.md from the inline source."""
+    """Write (or refresh) ~/.claude/skills/studon-kit/SKILL.md from the inline source."""
     _prune_legacy_skill_dirs()
     SKILL_DIR.mkdir(parents=True, exist_ok=True)
     pre_existed = SKILL_FILE.exists()
@@ -6366,7 +6420,7 @@ def _run_install_skill() -> None:
 
 
 def _run_uninstall_skill() -> None:
-    """Remove ~/.claude/skills/studon-client/SKILL.md (and the empty dir, plus the legacy `studon` / `search-studon` dirs)."""
+    """Remove ~/.claude/skills/studon-kit/SKILL.md (and the empty dir, plus the legacy `studon` / `search-studon` / `studon-client` dirs)."""
     _prune_legacy_skill_dirs()
     if SKILL_FILE.exists():
         SKILL_FILE.unlink()
@@ -6383,7 +6437,7 @@ def _run_uninstall_skill() -> None:
 def _run_install(check_interval: int = 5) -> None:
     """
     Unified installer: replaces setup_daily_sync.sh.
-    Registers the cron jobs (CronInstaller) and the 'studon-client' shell alias
+    Registers the cron jobs (CronInstaller) and the 'studon-kit' shell alias
     (ToolInstaller), and removes the hand-written entries of older versions.
     """
     import importlib.util
@@ -6484,11 +6538,13 @@ def _run_install(check_interval: int = 5) -> None:
     print()
 
     # --- Shell alias (cli-tools-kit ToolInstaller) ---
-    print("Installing 'studon-client' shell alias...")
+    print("Installing 'studon-kit' shell alias...")
     if _remove_legacy_bashrc_function():
         print("  Removed the old studon-client() function from ~/.bashrc.")
     if _HAS_INSTALLER:
         _install_alias()
+        for gone in _retire_former_names():
+            print(f"  Removed the former {gone}: studon-kit replaces it.")
     else:
         print("  ERROR: cli-tools-kit not importable — alias not installed.")
     print()
@@ -7583,7 +7639,7 @@ def _print_discovery_preview(url: str, session: requests.Session, base_path: str
 
 def _run_clip_mode(debug: bool = False) -> None:
     """
-    Clipboard quick-fetch mode (invoked by the 'studon-client' shell function).
+    Clipboard quick-fetch mode (invoked by the 'studon-kit' shell alias).
     1. Read clipboard — exit silently if no StudOn URL.
     2. Ask user to confirm fetch.
     3. Run discovery preview.
@@ -8269,7 +8325,7 @@ def _render_campo_pruefungen_markdown(results: List[Tuple[str, Dict]]) -> str:
     lines = [
         "# Prüfungen & Anmeldefristen",
         "",
-        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-client --campo-pruefungen`.",
+        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-kit --campo-pruefungen`.",
         "> Quelle: campo.fau.de StudyPlanner Detailansichten. Damit ein Modul hier erscheint,",
         "> muss seine Detailansicht vorher in Firefox geöffnet worden sein "
         "(`_flowExecutionKey` ist server-seitig pro Sitzung).",
@@ -8444,7 +8500,7 @@ def _render_modulplan_markdown(study_program: str,
     lines = [
         f"# Modulplan — {study_program}",
         '',
-        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-client --modulplan`.",
+        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-kit --modulplan`.",
         "> Quelle: campo.fau.de studyPlanner-flow Front-Page (deterministisch — kein Pre-Click nötig).",
         '',
     ]
@@ -8714,7 +8770,7 @@ def _render_belegungen_markdown(term_label: str, blocks: List[Dict]) -> str:
     lines = [
         f"# Belegungen — {term_label}",
         '',
-        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-client --belegungen`.",
+        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-kit --belegungen`.",
         "> Quelle: campo.fau.de searchOwnEnrollmentInfo-flow (deterministisch — kein Pre-Click nötig).",
         "> Beleg im Streitfall, dass eine Anmeldung systemseitig durchging.",
         '',
@@ -9131,7 +9187,7 @@ def _render_reconciliation_markdown(study_program: str, term_label: str, recon: 
     lines = [
         f"# Reconciliation — {study_program} ({term_label})",
         '',
-        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-client --reconcile`.",
+        f"> Auto-generated {_dt.now().strftime('%Y-%m-%d %H:%M')} by `studon-kit --reconcile`.",
         "> Cross-Check zwischen `Modulplan.md` (Studienplan-Sicht) und `Belegungen.md` (angemeldete Prüfungen für das laufende Semester).",
         '',
     ]
@@ -10763,13 +10819,13 @@ def main() -> None:
     parser.add_argument('--dry-run', action='store_true',
                        help='Discover files without downloading (preview mode)')
     parser.add_argument('--install', action='store_true',
-                       help='Install the cron jobs and the studon-client shell alias (replaces setup_daily_sync.sh)')
+                       help='Install the cron jobs and the studon-kit shell alias (replaces setup_daily_sync.sh)')
     parser.add_argument('--remove', action='store_true',
                        help='Remove the cron jobs and the shell alias, including entries written by older versions')
     parser.add_argument('--install-skill', action='store_true',
-                       help='(Re)write ~/.claude/skills/studon-client/SKILL.md from the inline source so Claude Code surfaces this scraper as a skill')
+                       help='(Re)write ~/.claude/skills/studon-kit/SKILL.md from the inline source so Claude Code surfaces this scraper as a skill')
     parser.add_argument('--uninstall-skill', action='store_true',
-                       help='Remove ~/.claude/skills/studon-client/SKILL.md')
+                       help='Remove ~/.claude/skills/studon-kit/SKILL.md')
     parser.add_argument('--tray', action='store_true',
                        help='Show the StudOn tray icon again after "Tray schliessen" and exit')
     parser.add_argument('--timetable', action='store_true',
