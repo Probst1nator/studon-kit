@@ -17,7 +17,7 @@ Flow:
   3. Parse table id="genSearchRes:...Table" rows -> course hits, each with a
        detailView-flow link (unitId, periodId).
 
-Importable: studon_client.py reuses search_courses()/fetch_detail_ects() and
+Importable: studon_kit.py reuses search_courses()/fetch_detail_ects() and
 passes in its own requests.Session (its _campo_session()), so cookie handling
 stays in one place. Run directly for standalone use (see __main__).
 """
@@ -132,7 +132,7 @@ def search_courses(query: str, term: Optional[str] = None,
     None keeps the page default (current semester).
 
     Pass *session* to reuse an existing campo-authenticated requests.Session
-    (e.g. studon_client._campo_session()); otherwise one is built here.
+    (e.g. studon_kit._campo_session()); otherwise one is built here.
     """
     s = session or _campo_session()
     resp = s.get(SEARCH_URL, timeout=30)

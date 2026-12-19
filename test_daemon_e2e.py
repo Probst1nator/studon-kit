@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUNNER = r"""
 import os, sys
 sys.path.insert(0, %(here)r)
-import studon_client as sc
+import studon_kit as sc
 sc.DOWNLOAD_FOLDER = os.environ["STUDON_DOWNLOADS"]
 sc.SYNC_LOCK_PATH = os.path.join(sc.DOWNLOAD_FOLDER, ".studon_sync.lock")
 sc.check_platform_compatibility = lambda: None

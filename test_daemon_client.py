@@ -1,4 +1,4 @@
-"""Tests for the daemon wiring inside studon_client.py: jobs, the daily pass, lecture
+"""Tests for the daemon wiring inside studon_kit.py: jobs, the daily pass, lecture
 fires, CLI forwarding, cron lines and the advertise record. No network, no Firefox."""
 import json
 import os
@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 import studon_daemon as D  # noqa: E402
 
 
@@ -469,7 +469,7 @@ def test_tracked_ref_of_reads_ids_and_links():
 
 
 def run_main(monkeypatch, *argv):
-    monkeypatch.setattr(sys, "argv", ["studon_client.py", *argv])
+    monkeypatch.setattr(sys, "argv", ["studon_kit.py", *argv])
     s.main()
 
 
@@ -521,7 +521,7 @@ def test_lecture_sync_flag_starts_the_daemon(env, monkeypatch):
 def test_install_writes_one_reboot_line_for_the_daemon():
     lines = s._cron_lines()
     reboot = [l for l in lines if l.startswith("@reboot")]
-    assert len(reboot) == 1 and reboot[0].endswith("studon_client.py --lecture-sync")
+    assert len(reboot) == 1 and reboot[0].endswith("studon_kit.py --lecture-sync")
     assert not any("--daily-sync" in l for l in lines)
     assert any("--campo-bescheinigungen" in l for l in lines)
     assert s._cron_lines(10)[0].endswith("--lecture-sync --interval 10")
@@ -558,7 +558,7 @@ def test_advertise_names_the_mcp_server_with_absolute_paths():
 def test_advertise_is_fast_and_stdlib_only():
     import subprocess
     start = __import__("time").time()
-    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(s.__file__), "studon_client.py"), "--advertise"],
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(s.__file__), "studon_kit.py"), "--advertise"],
                          capture_output=True, text=True, timeout=5)
     assert out.returncode == 0 and json.loads(out.stdout)[0]["mcp_name"] == "studon"
     assert __import__("time").time() - start < 3

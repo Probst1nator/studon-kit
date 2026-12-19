@@ -32,7 +32,7 @@ def _advertise_entry() -> dict:
         "tags": ["CLI", "GUI", "Icon"],
         "alias": "studon-kit",
         # alias_args auto-injects --clip when the shell alias is invoked
-        # (so `studon-kit URL` → `python studon_client.py --clip URL`,
+        # (so `studon-kit URL` → `python studon_kit.py --clip URL`,
         # the preview+confirm quick-fetch flow) instead of `args`, so the
         # alias never opens the window.
         "alias_args": ["--clip"],
@@ -819,7 +819,7 @@ def check_platform_compatibility() -> None:
         logger.warning("  • File paths and permissions")
         logger.warning("")
         logger.warning("If you experience problems, please:")
-        logger.warning("  • Try running manually: python3 studon_client.py --update-all")
+        logger.warning("  • Try running manually: python3 studon_kit.py --update-all")
         logger.warning("  • Check GitHub issues for platform-specific solutions")
         logger.warning("  • Consider contributing platform support!")
         logger.warning("=" * 70)
@@ -3963,7 +3963,7 @@ _STUDON_TRAY_PY = r'''#!/usr/bin/python3
 
 Runs under the SYSTEM python3, NOT the Py3EnvShare venv: it needs gi/AppIndicator
 (a system dist-package the venv hides) and imports ONLY gi + stdlib so it never
-pulls in the heavy studon_client module. The --lecture-sync daemon writes a small
+pulls in the heavy studon_kit module. The --lecture-sync daemon writes a small
 JSON status file; this tray polls it and acts on its own.
 
 Usage:  /usr/bin/python3 _studon_tray.py <status_json_path>
@@ -4254,7 +4254,7 @@ class StudonTray:
 
     @staticmethod
     def _spawn_client(flag):
-        """Run studon_client.py with one flag under the daemon's venv python."""
+        """Run studon_kit.py with one flag under the daemon's venv python."""
         st = _read_status()
         py, script = st.get("venv_python"), st.get("script_path")
         if not (py and script):
@@ -5898,7 +5898,7 @@ def show_startup_overview(download_folder: str) -> None:
 
     if not courses:
         print(wide_row('No registered courses found.', YE))
-        print(wide_row(f'Add a course:  python studon_client.py <URL>', DIM))
+        print(wide_row(f'Add a course:  python studon_kit.py <URL>', DIM))
         print(WIDE_BOT)
         print()
         return
@@ -5991,11 +5991,12 @@ def _cron_lines(check_interval: int = 5) -> List[str]:
 def _is_legacy_cron_line(line: str) -> bool:
     """A hand-written studon-client cron line from before CronInstaller: active
     (not commented out), no cli-tool-kit tag, one of our flags. Matches on the
-    script name rather than the full path so lines from a moved checkout go too."""
+    script name rather than the full path so lines from a moved checkout go too;
+    either name, since the script was studon_client.py until 2026-12."""
     s = line.strip()
     return (bool(s) and not s.startswith('#')
             and '# cli-tool-kit:' not in s
-            and 'studon_client.py' in s
+            and ('studon_kit.py' in s or 'studon_client.py' in s)
             and any(flag in s for flag in _CRON_FLAGS))
 
 
@@ -6058,9 +6059,16 @@ _FORMER_DESKTOP = "studon_client.desktop"
 
 
 def _runs_this_script(command: str) -> bool:
-    """Whether an alias command or a desktop Exec line starts this file."""
-    script = os.path.abspath(__file__)
-    return script in command or shlex.quote(script) in command
+    """Whether an alias command or a desktop Exec line starts this file, or the
+    studon_client.py beside it (this file's name until 2026-12). Paths are
+    compared resolved, so a command through a link to a moved checkout counts."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    ours = {os.path.join(here, "studon_kit.py"), os.path.join(here, "studon_client.py")}
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    return any(os.path.realpath(w) in ours for w in words if w.endswith(".py"))
 
 
 def _retire_former_names() -> List[str]:
@@ -6153,7 +6161,7 @@ def _run_uninstall() -> None:
 
 # --- Claude Code skill registration ---------------------------------------
 # Single source of truth for ~/.claude/skills/studon-kit/SKILL.md. Update
-# this when CLI flags change so `python3 studon_client.py --install-skill` re-
+# this when CLI flags change so `python3 studon_kit.py --install-skill` re-
 # registers a fresh manifest. Kept inline so the script stays self-contained.
 # Renamed three times: `studon` → `search-studon` → `studon-client`, then
 # `studon-kit` (2026-12, every kit tool ends in -kit), so that repo name, bash
@@ -6171,17 +6179,17 @@ description: Drive the StudOn / campo client at __SCRIPT_DIR__/ (both sides need
 # studon-kit
 
 Wrapper for the StudOn / Campo scraper at
-`__SCRIPT_DIR__/studon_client.py`.
+`__SCRIPT_DIR__/studon_kit.py`.
 Authenticates to FAU StudOn + campo via Firefox cookies (`browser-cookie3`),
 crawls course pages, and downloads materials into the configured downloads
 folder (`config.json` → `downloads_path`).
 
 The scraper is already installed and self-running:
-- `@reboot studon_client.py --lecture-sync` — the sync daemon, one per host. It owns all
+- `@reboot studon_kit.py --lecture-sync` — the sync daemon, one per host. It owns all
   StudOn syncing: the per-lecture fetches driven by the campo timetable, the
   once-per-day sync of all tracked courses, and requests from agents and the
   command line over a Unix socket (`~/.local/state/studon-client/daemon.sock`).
-- `30 6 * * 1 studon_client.py --campo-bescheinigungen` — weekly (Mo 06:30) Prüfungsamt-PDF refresh so `--reconcile` always has the canonical ECTS source
+- `30 6 * * 1 studon_kit.py --campo-bescheinigungen` — weekly (Mo 06:30) Prüfungsamt-PDF refresh so `--reconcile` always has the canonical ECTS source
 
 This skill is for **ad-hoc invocations** from a Claude session — anything the
 daemon doesn't already do automatically.
@@ -6254,7 +6262,7 @@ from `requirements.txt`, and the daemon writes its path to
 ```bash
 STATE=~/.local/state/studon-client/tray_status.json
 PY=$(python3 -c "import json,os,sys; print(json.load(open(os.path.expanduser(sys.argv[1])))['venv_python'])" "$STATE")
-SCRAPER=__SCRIPT_DIR__/studon_client.py
+SCRAPER=__SCRIPT_DIR__/studon_kit.py
 
 $PY $SCRAPER --help
 ```
@@ -6567,7 +6575,7 @@ def _run_install(check_interval: int = 5) -> None:
     # --- Lecture mapping (interactive) ---
     print()
     print("Running --map-lectures to verify your timetable ↔ course mapping...")
-    print("(You can re-run this any time with: python studon_client.py --map-lectures)")
+    print("(You can re-run this any time with: python studon_kit.py --map-lectures)")
     print()
     try:
         run_map_lectures_interactive()
@@ -7269,7 +7277,7 @@ def _run_install_imap() -> None:
     save_config(cfg)
     print(f"\n✅ Saved. Email in {CONFIG_FILE}, password in keyring service '{KEYRING_SERVICE}'.")
     print("   Feedback checks will now run as part of the daemon's daily pass.")
-    print("   Manual trigger: python3 studon_client.py --check-feedback")
+    print("   Manual trigger: python3 studon_kit.py --check-feedback")
 
 
 def _is_imap_installed() -> bool:
@@ -9551,7 +9559,7 @@ def run_course_status(targets: List[str], as_json: bool = False) -> None:
 
     untracked = [row['ref_id'] for row in rows if row['state'] == 'member' and not row['tracked']]
     if untracked:
-        print(f"\nMember, not tracked yet. Add them with:\n  python3 studon_client.py --add {' '.join(untracked)}")
+        print(f"\nMember, not tracked yet. Add them with:\n  python3 studon_kit.py --add {' '.join(untracked)}")
     to_join = [row for row in rows if row['state'] in ('direct', 'password', 'request')]
     if to_join:
         print("\nJoin on StudOn first:")
@@ -10592,7 +10600,7 @@ def _gui_available() -> bool:
 
 def _run_gui(preselect: Optional[Tuple[str, str, str]] = None) -> None:
     """Open the dashboard window. studon_gui gets this module object passed in,
-    because importing studon_client there would load this script a second time."""
+    because importing studon_kit there would load this script a second time."""
     if not _gui_available():
         print("❌ No display, or tkinter is missing (apt install python3-tk).")
         return

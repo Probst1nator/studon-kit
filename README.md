@@ -3,7 +3,7 @@
 [![cli-tools-kit compatible](https://raw.githubusercontent.com/Probst1nator/cli-tools-kit/main/assets/badge.svg)](https://github.com/Probst1nator/cli-tools-kit)
 
 Installs with [cli-tools-kit](https://github.com/Probst1nator/cli-tools-kit):
-`python3 studon_client.py --install` adds the `studon-kit` command, the cron jobs and
+`python3 studon_kit.py --install` adds the `studon-kit` command, the cron jobs and
 the menu entry, and any installer built on the kit lists it.
 
 Client for FAU's StudOn LMS and campo, using your Firefox cookies (both need a login).
@@ -62,7 +62,7 @@ cd ~/Studium
 git clone <repository-url> .
 
 # 2. Install cron jobs + shell alias
-python3 studon_client.py --install
+python3 studon_kit.py --install
 ```
 
 `--install` registers one `@reboot` cron entry for the sync daemon
@@ -75,16 +75,28 @@ with a tracked course (or explicitly marked "no StudOn course") before the
 lecture-sync daemon starts. Re-run any time you move the directory or
 register a new course.
 
-Until 2026-12 the alias, the Claude Code skill and the menu entry were called
-`studon-client` (`studon_client.desktop`). `--install` removes those when they
-start this checkout, and so does an installer on cli-tools-kit 1.10 or later. The
-state folder `~/.local/state/studon-client`, the keyring entry and the cron lines
-keep their names, so nothing has to be set up again.
+Until 2026-12 the repo, the script, the alias, the Claude Code skill and the menu
+entry were called `studon-client` (`studon_client.py`, `studon_client.desktop`).
+`studon_client.py` stays and forwards to `studon_kit.py`, so old aliases, menu
+entries and cron lines keep working until `--install` replaces them: it removes
+the old alias and menu entry when they start this checkout (also through
+`studon_client.py` or a link under the old folder name) and rewrites the cron
+lines. The state folder `~/.local/state/studon-client`, the keyring entry and the
+cron marker keep their names, so nothing has to be set up again. To move a
+checkout to the new name:
+
+```bash
+mv studon-client studon-kit && ln -s studon-kit studon-client
+```
+
+```bash
+git -C studon-kit remote set-url origin https://github.com/Probst1nator/studon-kit.git
+```
 
 Optional — set up the FAUmail feedback auto-downloader (see [Feedback files](#feedback-files)):
 
 ```bash
-python3 studon_client.py --install-imap
+python3 studon_kit.py --install-imap
 ```
 
 ---
@@ -97,10 +109,10 @@ Make sure Firefox is open and logged into StudOn, then:
 
 ```bash
 # Interactive — detects StudOn URL from clipboard, or prompts
-python studon_client.py
+python studon_kit.py
 
 # Explicit URL
-python studon_client.py "https://www.studon.fau.de/..."
+python studon_kit.py "https://www.studon.fau.de/..."
 ```
 
 ### Daily auto-sync
@@ -134,7 +146,7 @@ Run `--map-lectures` whenever you enroll in a new course, change semester,
 or see an "unmapped" warning:
 
 ```bash
-python studon_client.py --map-lectures
+python studon_kit.py --map-lectures
 ```
 
 For each unmapped entry it asks: **Link to which tracked course?**,
@@ -148,7 +160,7 @@ link to its final ILIAS URL, and offers to register that course as a new
 tracked course — saving you from pasting URLs by hand.
 
 ```bash
-python studon_client.py --discover-from-timetable
+python studon_kit.py --discover-from-timetable
 ```
 
 The verbatim timetable title is pinned into the new course's METADATA so the
@@ -157,7 +169,7 @@ next `--map-lectures` / `--lecture-sync` run sees it as `Mapped (explicit)`.
 For a quick sanity check without running the daemon:
 
 ```bash
-python studon_client.py --lecture-sync-once
+python studon_kit.py --lecture-sync-once
 # Prints resolved buckets and the next 5 fires, then exits.
 ```
 
@@ -170,85 +182,85 @@ also takes a full StudOn link or the `studon.fau.de/campo/course/…` link from 
 # Access state of each course: member, pending (request sent), password (+ deadline),
 # request, direct (one-click join), campo (membership via campo only), blocked
 # (prerequisites not met). Also shows whether the client tracks the course.
-python studon_client.py --courses 1234567 2345678 [--json]
+python studon_kit.py --courses 1234567 2345678 [--json]
 
 # Title, description and info screen as text, or with --dates the weekly rules and
 # every date, with cancelled dates marked and the first and next date held.
-python studon_client.py --read 1234567 [--dates] [--json]
+python studon_kit.py --read 1234567 [--dates] [--json]
 
 # Track courses you are a member of: METADATA.md is written at once, the download
 # runs in a detached process (log in ~/.local/state/studon-client/). Nothing is
 # joined on StudOn; a course you are not a member of is reported and skipped.
-python studon_client.py --add 1234567 2345678 [--no-fetch]
+python studon_kit.py --add 1234567 2345678 [--no-fetch]
 
 # Download member courses now, one after another (waits for a running sync).
-python studon_client.py --fetch 1234567 2345678
+python studon_kit.py --fetch 1234567 2345678
 ```
 
 ### Manual operations
 
 ```bash
 # Refresh all tracked courses
-python studon_client.py --update-all
+python studon_kit.py --update-all
 
 # Preview new files without downloading
-python studon_client.py <URL> --dry-run
+python studon_kit.py <URL> --dry-run
 
 # Clipboard quick-fetch (also available as the 'studon-kit' shell alias)
-python studon_client.py --clip
+python studon_kit.py --clip
 
 # Export campo timetable to timetable.md
-python studon_client.py --timetable
+python studon_kit.py --timetable
 
 # Export a NON-current semester's timetable (e.g. Wintersemester 2026/27) →
 # timetable_WS2627.md; --term accepts the campo-search style 'eq|<season>|<year>'
 # (season 1 = Sommer-, 2 = Wintersemester) or a raw campo option id (e.g. 590).
 # The current-semester timetable.md and the --lecture-sync cache are left untouched.
-python studon_client.py --timetable --term 'eq|2|2026'
+python studon_kit.py --timetable --term 'eq|2|2026'
 
 # Scan campo studyPlanner front page (deterministic, no Pre-Click) → Modulplan.md
 # Lists every module in the Studienplan with Status / Semester / Versuch / ECTS-erreicht / ECTS-Soll,
 # Studienfortschritt-Header (Bestanden/180 ECTS) + 3 status-grouped tables.
-python studon_client.py --modulplan
+python studon_kit.py --modulplan
 
 # Scan campo Belegungen page (deterministic, no Pre-Click) → Belegungen.md + Belegungen.json
 # Lists all angemeldeten Prüfungen (Nr/Titel/Termin/Form/Prüfer/Status) + Veranstaltungen
 # (Typ/Titel/Termin+Raum/Dozent) for the currently selected semester. Pure data fetch.
 # Change-detection + notify-send lives in the sibling `belegungen-watcher` tool.
-python studon_client.py --belegungen
+python studon_kit.py --belegungen
 
 # Cross-check Modulplan ↔ Belegungen → Reconciliation.md
 # Resolves the lernplan.md / Prüfungen.md ECTS-Diskrepanz by listing:
 # (1) Belegungen-Prüfungen mit Modulplan-Modul-Match,
 # (2) Modulplan-Angemeldet ohne Belegung,
 # (3) Bestanden ohne ECTS-Suffix (= ECTS-Undercount).
-python studon_client.py --reconcile
+python studon_kit.py --reconcile
 
 # Search campo's Lehrveranstaltungssuche for a term (default: current semester) → stdout
 # Prints LV-Treffer + ECTS. Also runnable standalone: python campo_search.py "<query>" [--ects] [--json]
-python studon_client.py --campo-search "Künstliche Intelligenz" [--term 'eq|1|2026']
+python studon_kit.py --campo-search "Künstliche Intelligenz" [--term 'eq|1|2026']
 
 # Modules of a degree programme per PO version (campo's public Modulhandbuch, no login) → stdout.
 # Two or more programmes also get a comparison table. --ects adds ECTS, Pflicht/Wahlpflicht and
 # Fachsemester (two requests per module). Standalone: python campo_modulhandbuch.py --list-faecher [TEXT]
-python studon_client.py --modulhandbuch "KI-Materialtechnologie" "Nanotechnologie" --abschluss B.Sc. --po latest [--ects] [--json]
+python studon_kit.py --modulhandbuch "KI-Materialtechnologie" "Nanotechnologie" --abschluss B.Sc. --po latest [--ects] [--json]
 
 # Scan campo studyPlanner Prüfungs-Detailansichten (opened in Firefox) → pruefungen.md
 # Zeiträume live nur auf Prüfungs-Detail views, daher Pre-Click required.
-python studon_client.py --campo-pruefungen
+python studon_kit.py --campo-pruefungen
 
 # Bulk-download Notenübersicht / Bescheinigungen PDFs (exam-side, 12 PDFs)
-python studon_client.py --campo-bescheinigungen
+python studon_kit.py --campo-bescheinigungen
 # Combo: 12 + 7 = 19 PDFs (exam-side + enrollment-side)
-python studon_client.py --campo-bescheinigungen --with-enrollment
+python studon_kit.py --campo-bescheinigungen --with-enrollment
 # Enrollment-side only (7 PDFs)
-python studon_client.py --campo-enrollment-bescheinigungen [--dry-run]
+python studon_kit.py --campo-enrollment-bescheinigungen [--dry-run]
 
 # Scan FAUmail for new feedback notifications and download PDFs
-python studon_client.py --check-feedback
+python studon_kit.py --check-feedback
 
 # Persist a default download path
-python studon_client.py --set-download-path ~/Studium
+python studon_kit.py --set-download-path ~/Studium
 
 # Check sync log
 cat studon_sync.log
@@ -256,7 +268,7 @@ cat studon_sync.log
 
 ### Full command reference
 
-Run `python studon_client.py --help` for the complete and current list. Key flags:
+Run `python studon_kit.py --help` for the complete and current list. Key flags:
 
 | Flag | Purpose |
 |------|---------|
@@ -291,8 +303,8 @@ Run `python studon_client.py --help` for the complete and current list. Key flag
 
 ### Dashboard window
 
-`python studon_client.py --gui` opens a tkinter window (`studon_gui.py`). It is
-also what a bare `python studon_client.py` opens when a display is present,
+`python studon_kit.py --gui` opens a tkinter window (`studon_gui.py`). It is
+also what a bare `python studon_kit.py` opens when a display is present,
 what the application-menu entry starts, and what the tray's
 "Fenster oeffnen" item starts.
 
@@ -315,7 +327,7 @@ Needs `python3-tk` (`sudo apt install python3-tk`).
 
 ### Interactive TUI
 
-Run `python studon_client.py --tui`, or a bare `python studon_client.py`
+Run `python studon_kit.py --tui`, or a bare `python studon_kit.py`
 without a display, to get an arrow-key menu for all common operations
 (register course, update all, check feedback, install/uninstall, etc.).
 
@@ -382,7 +394,7 @@ When an instructor uploads a feedback PDF on StudOn, the LMS sends an email of
 the form `[StudOn] Es wurde eine neue Feedback-Datei zur Übung „…" hinzugefügt.`
 The scraper can pick those up automatically:
 
-1. `python3 studon_client.py --install-imap` — prompts for your FAU email and
+1. `python3 studon_kit.py --install-imap` — prompts for your FAU email and
    IDM password (stored in the system keyring, never on disk).
 2. From then on, the daemon's daily pass and `--check-feedback` scan all FAUmail folders
    for matching messages, queue their StudOn exc URLs in
@@ -399,7 +411,7 @@ Remove with `--uninstall-imap` (clears the keyring entry, the email from
 Store this folder in any cloud sync service (Syncthing, OneDrive, Dropbox, etc.). Then on each device:
 
 ```bash
-python3 studon_client.py --install
+python3 studon_kit.py --install
 ```
 
 `studon_downloads/.studon_updater_state.json` syncs across devices — if one device has already synced today, others will skip.
@@ -409,11 +421,11 @@ python3 studon_client.py --install
 ## New semester
 
 1. Log into StudOn in Firefox and enrol in new courses.
-2. Download each new course once: `python studon_client.py "<url>"`
-3. Refresh campo timetable: `python studon_client.py --timetable`
-   - For Studienfortschritt / ECTS-Bilanz: `python studon_client.py --modulplan` → `Modulplan.md` (deterministic, no Pre-Click).
-   - For exam-registration deadlines: open each Prüfungs-Detailansicht in Firefox once, then `python studon_client.py --campo-pruefungen` → `pruefungen.md`.
-4. Run `python studon_client.py --map-lectures` to link new timetable
+2. Download each new course once: `python studon_kit.py "<url>"`
+3. Refresh campo timetable: `python studon_kit.py --timetable`
+   - For Studienfortschritt / ECTS-Bilanz: `python studon_kit.py --modulplan` → `Modulplan.md` (deterministic, no Pre-Click).
+   - For exam-registration deadlines: open each Prüfungs-Detailansicht in Firefox once, then `python studon_kit.py --campo-pruefungen` → `pruefungen.md`.
+4. Run `python studon_kit.py --map-lectures` to link new timetable
    entries to the new course folders (or mark them as no-course).
 5. Daily sync + lecture sync track them automatically from then on.
 
@@ -448,7 +460,7 @@ If `--install` doesn't fit your platform:
 ```bash
 crontab -e
 # Add:
-@reboot cd /path/to/studon-kit && /usr/bin/python3 studon_client.py --lecture-sync >> studon_sync.log 2>&1
+@reboot cd /path/to/studon-kit && /usr/bin/python3 studon_kit.py --lecture-sync >> studon_sync.log 2>&1
 ```
 
 Or as a systemd user service — create `~/.config/systemd/user/studon-sync.service`:
@@ -461,7 +473,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/path/to/studon-kit
-ExecStart=/usr/bin/python3 /path/to/studon-kit/studon_client.py --lecture-sync
+ExecStart=/usr/bin/python3 /path/to/studon-kit/studon_kit.py --lecture-sync
 StandardOutput=append:/path/to/studon-kit/studon_sync.log
 StandardError=append:/path/to/studon-kit/studon_sync.log
 
@@ -484,7 +496,7 @@ systemctl --user start studon-sync.service
 - Verify the course URL is accessible in your browser.
 
 **campo says "campo-Login abgelaufen" (HTTP 403, login redirect, no cookies)**
-- The command opens campo's login page in the default browser by itself (at most once per 2 minutes) and waits up to 10 minutes for the login, then retries once. If the call is cut off earlier, log in and run the command again. Manual alternative: `python studon_client.py --login campo`.
+- The command opens campo's login page in the default browser by itself (at most once per 2 minutes) and waits up to 10 minutes for the login, then retries once. If the call is cut off earlier, log in and run the command again. Manual alternative: `python studon_kit.py --login campo`.
 - `--lecture-sync` (the daemon) and the weekly `--campo-bescheinigungen` cron line never open a browser (`STUDON_NO_BROWSER=1` does the same for any command). Re-run `--install` to get that variable into an already installed cron line.
 
 **Cron job not running**
@@ -495,14 +507,14 @@ which python3        # confirm Python path matches cron entry
 ```
 
 **Non-Ubuntu platform issues**
-- Test manual mode first: `python studon_client.py <URL>`
+- Test manual mode first: `python studon_kit.py <URL>`
 - For macOS/Windows: use manual mode and configure scheduling separately.
 
 **Run sync manually in background**
 ```bash
-nohup python studon_client.py --lecture-sync > studon_sync.log 2>&1 &
-ps aux | grep studon_client          # check running
-pkill -f "studon_client.py --lecture-sync"  # stop
+nohup python studon_kit.py --lecture-sync > studon_sync.log 2>&1 &
+ps aux | grep -E 'studon_(kit|client)'  # check running
+pkill -f "studon_kit.py --lecture-sync"  # stop
 ```
 
 **Feature requests or unresolvable problems**

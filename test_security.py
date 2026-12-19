@@ -1,4 +1,4 @@
-"""Security regression tests for studon_client.
+"""Security regression tests for studon_kit.
 
 Covers the path-traversal, archive-extraction, domain-validation and
 git-handling hardening from the 2026-05 security audit. Run with: pytest -q
@@ -14,7 +14,7 @@ import zipfile
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 
 
 # --- F6: clean_filename must not emit path-traversal components ------------
@@ -1097,7 +1097,7 @@ def test_every_session_request_has_a_timeout():
     receivers = {'session', 's', 'sess', 'requests', 'campo_session', 'studon_session'}
     here = os.path.dirname(os.path.abspath(__file__))
     missing = []
-    for fn in ('studon_client.py', 'campo_search.py', 'campo_auth.py',
+    for fn in ('studon_kit.py', 'campo_search.py', 'campo_auth.py',
                'campo_modulhandbuch.py', 'studon_testpass.py', 'studon_gui.py'):
         tree = ast.parse(open(os.path.join(here, fn), encoding='utf-8').read())
         for n in ast.walk(tree):

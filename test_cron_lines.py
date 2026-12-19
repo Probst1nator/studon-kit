@@ -10,7 +10,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux cron only")

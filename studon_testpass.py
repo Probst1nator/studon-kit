@@ -1,6 +1,6 @@
 """A running StudOn test pass as data: question list, questions, Markdown and HTML.
 
-Pure parsing, no network. `studon_client.py --test-export` fetches the pass
+Pure parsing, no network. `studon_kit.py --test-export` fetches the pass
 overview and every question page with GET requests (the same requests as
 clicking through the overview) and calls these functions; the tests feed them
 synthetic HTML.

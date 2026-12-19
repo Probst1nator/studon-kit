@@ -1,6 +1,6 @@
 """Shared handling of an expired or missing campo login.
 
-One mechanism for studon_client.py and the standalone campo_search.py. When a
+One mechanism for studon_kit.py and the standalone campo_search.py. When a
 campo call hits HTTP 401/403, a redirect to the login/SSO page, or no Firefox
 cookies, the failing site calls `auth_failure(context)`. That
 
@@ -34,7 +34,7 @@ POLL_SECONDS = 5
 # Per host, never synced: the stamp must not travel to other machines.
 STATE_DIR = os.path.expanduser('~/.local/state/studon-client')
 STAMP_PATH = os.path.join(STATE_DIR, 'campo_login_opened')
-LOGIN_COMMAND = 'python studon_client.py --login campo'
+LOGIN_COMMAND = 'python studon_kit.py --login campo'
 
 _unattended = False
 _retry_depth = 0     # >0 while inside a retry_after_login wrapper
@@ -125,7 +125,7 @@ def auth_failure(context: str, login_url: str = CAMPO_LOGIN_URL,
 
 
 def default_access_check() -> bool:
-    """Standalone login probe (Firefox cookies + one GET); studon_client passes
+    """Standalone login probe (Firefox cookies + one GET); studon_kit passes
     its own can_access_campo instead."""
     try:
         import browser_cookie3

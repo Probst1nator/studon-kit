@@ -1,10 +1,10 @@
 """Control channel of the studon-kit daemon.
 
-One long-running process per host owns all StudOn syncing (`studon_client.py
+One long-running process per host owns all StudOn syncing (`studon_kit.py
 --lecture-sync`). Everything else asks it over a Unix socket: the command line,
 the MCP server (`studon_mcp.py`) and, later, the tray.
 
-This module has no dependency on `studon_client.py` (importing that script loads
+This module has no dependency on `studon_kit.py` (importing that script loads
 requests, bs4, browser-cookie3 and sets up logging), so the MCP server can use it
 cheaply. It holds:
 

@@ -2,15 +2,15 @@
 """MCP server (stdio) for the studon-kit daemon.
 
 A thin client: it never scrapes StudOn itself. `sync_course` queues a job on the
-host's daemon (`studon_client.py --lecture-sync`) over its Unix socket, and
+host's daemon (`studon_kit.py --lecture-sync`) over its Unix socket, and
 `status` and `recent_updates` read the files the client already writes
 (METADATA.md, tray_status.json, the sync lock), so they work with the daemon down.
 
     python studon_mcp.py
 
 Registering the server with Claude Code or opencode is the installer's MCP column
-(`studon_client.py --advertise` names the command). The server opens no port. It
-imports studon_daemon.py only, not studon_client.py, so it starts fast.
+(`studon_kit.py --advertise` names the command). The server opens no port. It
+imports studon_daemon.py only, not studon_kit.py, so it starts fast.
 """
 
 from __future__ import annotations
@@ -63,8 +63,8 @@ def _download_folder(tray: Optional[Dict[str, Any]] = None) -> str:
 
 def _start_hint(tray: Dict[str, Any]) -> str:
     python = tray.get("venv_python") or sys.executable
-    return (f"Start it with `{python} {os.path.join(HERE, 'studon_client.py')} --lecture-sync` "
-            "(`studon_client.py --install` adds an @reboot cron line for it).")
+    return (f"Start it with `{python} {os.path.join(HERE, 'studon_kit.py')} --lecture-sync` "
+            "(`studon_kit.py --install` adds an @reboot cron line for it).")
 
 
 @mcp.tool(annotations=READ)

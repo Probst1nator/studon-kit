@@ -21,7 +21,7 @@ Flow:
 All of this is public and needs no login. The session is anonymous on purpose:
 with a stale campo JSESSIONID from Firefox, step 3 redirects to an empty page shell.
 
-Importable: studon_client.py --modulhandbuch calls fetch_programmes().
+Importable: studon_kit.py --modulhandbuch calls fetch_programmes().
 Run directly for standalone use (see __main__).
 """
 import argparse

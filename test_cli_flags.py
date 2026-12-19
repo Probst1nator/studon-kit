@@ -1,6 +1,6 @@
 """Lifecycle flags must win over --gui.
 
-The tools installer runs `studon_client.py --uninstall-skill --gui` (the tool's
+The tools installer runs `studon_kit.py --uninstall-skill --gui` (the tool's
 launch args are appended). When --gui was handled first, the dashboard opened,
 the skill file stayed and the run exited 0. Run with: pytest -q
 """
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _run(flag, home):
     env = dict(os.environ, HOME=str(home), CLI_TOOLS_KIT_SKIP_USER_PATH="1")
-    return subprocess.run([sys.executable, os.path.join(HERE, "studon_client.py"), flag, "--gui"],
+    return subprocess.run([sys.executable, os.path.join(HERE, "studon_kit.py"), flag, "--gui"],
                           capture_output=True, text=True, env=env, timeout=60)
 
 

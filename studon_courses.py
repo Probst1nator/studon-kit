@@ -1,6 +1,6 @@
 """Course pages as data: access state and lecture dates.
 
-Pure parsing, no network. `studon_client.py` fetches the pages and calls these
+Pure parsing, no network. `studon_kit.py` fetches the pages and calls these
 functions for `--courses`, `--read` and `--add`; the tests feed them synthetic
 HTML.
 

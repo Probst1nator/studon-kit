@@ -8,7 +8,7 @@ import sys
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 import studon_courses as c  # noqa: E402
 
 

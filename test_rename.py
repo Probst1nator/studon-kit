@@ -2,7 +2,9 @@
 
 The advertise record names the former alias, skill and menu entry in
 `replaces`, and --install / --remove retire the former alias and menu entry
-themselves when they start this script. Everything runs in a temporary HOME.
+themselves when they start this checkout. The script is studon_kit.py, so a
+fresh clone in a folder named studon-kit is found; studon_client.py stays as a
+forwarder for what still starts it. Everything runs in a temporary HOME.
 """
 import json
 import os
@@ -13,10 +15,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SCRIPT = HERE / "studon_client.py"
+SCRIPT = HERE / "studon_kit.py"
 
 
 def test_the_record_carries_the_new_names_and_the_former_ones():
@@ -32,6 +34,15 @@ def test_advertise_keeps_the_kit_protocol():
     # The probe a cli-tools-kit installer runs: JSON only, within its time limit.
     testing = pytest.importorskip("cli_tools_kit.testing")
     testing.assert_advertises(str(SCRIPT))
+
+
+def test_the_repo_is_named_after_the_tool():
+    # Fails on a clone whose origin still says studon-client:
+    # git remote set-url origin https://github.com/Probst1nator/studon-kit.git
+    testing = pytest.importorskip("cli_tools_kit.testing")
+    if not hasattr(testing, "assert_repo_named_after_tool"):
+        pytest.skip("needs cli-tools-kit 1.10")
+    testing.assert_repo_named_after_tool(str(SCRIPT))
 
 
 @pytest.fixture

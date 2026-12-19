@@ -1,4 +1,4 @@
-"""Sync-robustness regression tests for studon_client.
+"""Sync-robustness regression tests for studon_kit.
 
 Covers the failure modes that make a course silently stop syncing: a
 METADATA.md that got truncated to zero bytes, and two StudOn items whose
@@ -9,7 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 
 
 COURSE_URL = "https://www.studon.fau.de/studon/ilias.php?baseClass=ilrepositorygui&ref_id=1000002"

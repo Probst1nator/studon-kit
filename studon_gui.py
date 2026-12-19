@@ -1,15 +1,15 @@
 """Tkinter course dashboard for studon-kit.
 
-Opened by `studon_client.py --gui`, by a bare invocation in a graphical session,
+Opened by `studon_kit.py --gui`, by a bare invocation in a graphical session,
 by the tray's "Fenster oeffnen" item and by the KDE launcher that `--install`
 writes.
 
 The caller passes its own module object in: `run(sys.modules[__name__])`.
-This file must not `import studon_client`. When the script runs as __main__,
+This file must not `import studon_kit`. When the script runs as __main__,
 that import would load it a second time, with a second logging setup and a
 second DOWNLOAD_FOLDER global.
 
-Jobs call the existing functions of studon_client unchanged. Their print()
+Jobs call the existing functions of studon_kit unchanged. Their print()
 output and log records are routed into the Log tab. Actions that read from
 stdin (--map-lectures, --discover-from-timetable, --install, --install-imap)
 open in a terminal window instead.
@@ -822,7 +822,7 @@ class Dashboard:
 
 
 def run(sc, preselect=None) -> None:
-    """Open the dashboard. sc is the studon_client module object.
+    """Open the dashboard. sc is the studon_kit module object.
 
     preselect is the (title, source_url, folder) tuple from
     _detect_current_course; that course starts selected."""

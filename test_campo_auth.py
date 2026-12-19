@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import campo_auth  # noqa: E402
-import studon_client as s  # noqa: E402
+import studon_kit as s  # noqa: E402
 
 
 def _isolate(monkeypatch, tmp_path):
