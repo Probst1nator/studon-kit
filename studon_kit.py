@@ -6288,7 +6288,7 @@ no `.venv` in the repo.
 | Map unmapped timetable entries → courses | `$PY $SCRAPER --map-lectures` |
 | Auto-register new courses from timetable | `$PY $SCRAPER --discover-from-timetable` |
 | Scan Studienplan-Modulplan (deterministisch) → `Modulplan.md` | `$PY $SCRAPER --modulplan` |
-| Scan Belegungen (Prüfungen + Veranstaltungen, deterministisch) → `Belegungen.md` + Termin-Watcher | `$PY $SCRAPER --belegungen` |
+| Scan Belegungen (Prüfungen + Veranstaltungen, deterministisch) → `Belegungen.md` + `Belegungen.json` | `$PY $SCRAPER --belegungen` |
 | Cross-Check Modulplan ↔ Belegungen → `Reconciliation.md` | `$PY $SCRAPER --reconcile` |
 | Dump Prüfungs-Anmeldefristen → `pruefungen.md` | `$PY $SCRAPER --campo-pruefungen` |
 | Search campo courses (+ECTS) | `$PY $SCRAPER --campo-search "<query>" [--term 'eq|1|2026']` |
