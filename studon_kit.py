@@ -6173,7 +6173,7 @@ SKILL_FILE = SKILL_DIR / 'SKILL.md'
 LEGACY_SKILL_DIRS = ('studon', 'search-studon', 'studon-client')
 SKILL_MD_CONTENT = '''---
 name: studon-kit
-description: Drive the StudOn / campo client at __SCRIPT_DIR__/ (both sides need a Firefox login). Use when the user asks to download FAU StudOn course material, register a new course, refresh tracked courses, inspect the campo timetable, search campo's course catalogue for any course in any semester (title, type, lecturer, unitId, optional ECTS; `--campo-search`), list or compare the modules of degree programmes per PO version (`--modulhandbuch`, public, no login), dump prüfungs-Anmeldefristen, export the studyPlanner Modulplan (status/ECTS/Versuch per module), list current Belegungen (angemeldete Prüfungen + Veranstaltungen mit Termin/Raum/Prüfer), reconcile Modulplan ↔ Belegungen for an honest ECTS-Bilanz, or bulk-download campo Notenübersicht / Bescheinigungen PDFs (Notenübersicht, BAföG §48, ord. Studium, angemeldete Prüfungen). Triggers: "studon course holen", "alle kurse aktualisieren", "campo timetable export", "bescheinigung ziehen", "notenübersicht pdf", "studienfortschritt", "modulplan", "wieviele ects hab ich", "belegungen", "wo bin ich angemeldet", "klausurtermin", "reconcile", "ects bilanz", "stimmt meine ects", "studon scrape", "FAU course download". NOT for the QuizHub daily-quiz (that's the `quizhub-client` cron).
+description: Download FAU StudOn courses and query campo (timetable, course search, Modulhandbuch, Modulplan, Belegungen, exam dates, ECTS-Bilanz, certificates). Needs a Firefox login. Use for "studon course holen", "campo timetable", "klausurtermin", "wieviele ects hab ich", "bescheinigung ziehen".
 ---
 
 # studon-kit
